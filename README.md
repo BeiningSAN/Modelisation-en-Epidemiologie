@@ -10,9 +10,9 @@ Université de Rennes
 
 **Accès rapide au projet**
 
-[📄 Rapport PDF](Rapport_epidem_SAN_Beining.pdf) |
-[📊 Consulter le notebook en ligne](https://beiningsan.github.io/Modelisation-en-Epidemiologie/Projet_epidem_SAN_Beining.html) |
-[💻 Code source R Markdown](Projet_epidem_SAN_Beining.Rmd)
+[📄 Rapport PDF](Rapport_de_projet_d_Epidem_SAN_Beining.pdf) |
+[📊 Consulter le notebook en ligne](https://beiningsan.github.io/Modelisation-en-Epidemiologie/Projet-de-Epidem-Beining-SAN.html) |
+[💻 Code source R Markdown](Projet%20de%20Epidem%20Beining%20SAN.Rmd)
 
 ## 1. Objectif du projet
 
@@ -95,9 +95,9 @@ Lorsque la population totale varie, le maximum de la proportion d'individus infe
 
 | Fichier | Description |
 |---------|-------------|
-| [Rapport PDF](Rapport_epidem_SAN_Beining.pdf) | Étude mathématique et analyse des résultats |
-| [Notebook R Markdown](Projet_epidem_SAN_Beining.Rmd) | Code source des simulations numériques |
-| [Version HTML](https://beiningsan.github.io/Modelisation-en-Epidemiologie/Projet_epidem_SAN_Beining.html) | Consultation en ligne des résultats et des graphiques |
+| [Rapport PDF](Rapport_de_projet_d_Epidem_SAN_Beining.pdf) | Étude mathématique et analyse des résultats |
+| [Notebook R Markdown](Projet%20de%20Epidem%20Beining%20SAN.Rmd) | Code source des simulations numériques |
+| [Version HTML](https://beiningsan.github.io/Modelisation-en-Epidemiologie/Projet-de-Epidem-Beining-SAN.html) | Consultation en ligne des résultats et des graphiques |
 
 ## 7. Référence principale
 
