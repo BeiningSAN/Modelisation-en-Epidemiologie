@@ -1,0 +1,399 @@
+---
+title: "Modélisation compartimentale en épidémiologie"
+subtitle: "Annexe — Simulation numérique du modèle MSEIR sous R"
+author: "Beining SAN"
+date: "2026-11-25"
+lang: fr
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+    toc_float: true
+    code_folding: show
+    theme: flatly
+---
+
+
+## Introduction
+
+Ce notebook contient les programmes R utilisés pour simuler
+le modèle MSEIR appliqué à la rougeole, à partir de l'article
+*Simple MSEIR Model for Measles Transmission* d'Osman et al. (2019).
+
+Les développements théoriques et l'analyse des résultats
+sont présentés dans le rapport associé.
+
+
+## Partie 1 — Paramètres et conditions initiales
+
+Les paramètres sont issus du tableau 2 (page 7)
+d'Osman et al. (2019).
+
+| Paramètre | Description | Valeur |
+|:---------:|:------------|-------:|
+| $b$ | Taux de natalité | 0.0000323 |
+| $\beta$ | Taux de transmission | 0.4091 |
+| $\varepsilon$ | Taux de perte de l'immunité maternelle | 0.000214 |
+| $\gamma$ | Taux de guérison | 0.024 |
+| $\mu$ | Taux de mortalité naturelle | 0.00875 |
+| $\delta$ | Taux de passage de E vers I | 0.0013 |
+
+
+```{r,warning=FALSE, message=FALSE}
+
+library(deSolve)
+# Paramètres du modèle (Tableau 2, page 7 de l'article)
+
+b <- 0.0000323      # Taux de natalité
+beta <- 0.4091      # Taux de transmission
+epsilon <- 0.000214 # Perte de l'immunité maternelle
+gamma <- 0.024      # Taux de guérison
+mu <- 0.00875       # Taux de mortalité naturelle
+delta <- 0.0013     # Passage de E vers I
+
+# Conditions initiales
+
+N <- 10000
+
+M0 <- 1000
+E0 <- 0
+I0 <- 10
+R0 <- 0
+S0 <- N-M0-E0-I0-R0
+
+# Vecteur des conditions initiales
+
+init <- c(M=M0, S=S0, E=E0, I=I0, R=R0)
+
+# Vecteur des paramètres
+
+param <- c(b=b, beta=beta, epsilon=epsilon,
+           gamma=gamma, mu=mu, delta=delta)
+
+init
+param
+
+```
+
+## Partie 2 — Définition du modèle MSEIR
+
+Système d'équations différentielles (équation 2.1, page 3 de l'article) :
+
+
+$$
+\begin{cases}
+\frac{dM}{dt}=b(N-S)-\varepsilon M-\mu M,\\[6pt]
+\frac{dS}{dt}=bS+\varepsilon M-\beta\frac{SI}{N}-\mu S,\\[6pt]
+\frac{dE}{dt}=\beta\frac{SI}{N}-(\delta+\mu)E,\\[6pt]
+\frac{dI}{dt}=\delta E-(\gamma+\mu)I,\\[6pt]
+\frac{dR}{dt}=\gamma I-\mu R.
+\end{cases}
+$$
+
+```{r}
+# Système d'équations différentielles du modèle MSEIR
+# Équation (2.1), à la page 3 de l'article
+
+MSEIR <- function(t, etat, param){
+
+  with(as.list(c(etat, param)), {
+
+    # Population totale
+    N <- M+S+E+I+R
+
+    # Équations différentielles
+    dM <- b*(N-S)-epsilon*M-mu*M
+    dS <- b*S+epsilon*M-beta*S*I/N-mu*S
+    dE <- beta*S*I/N-(delta+mu)*E
+    dI <- delta*E-(gamma+mu)*I
+    dR <- gamma*I-mu*R
+
+    return(list(c(dM,dS,dE,dI,dR)))
+  })
+}
+```
+
+## Partie 3 — Résolution numérique du système
+
+Résolution numérique avec la fonction `ode()` du package
+`deSolve` sur l'intervalle $[0,1000]$, avec un pas de sortie de 1.
+
+```{r}
+# Intervalle de temps
+temps <- seq(0,1000,by=1)
+
+# Résolution numérique du système
+res <- ode(y=init,
+           times=temps,
+           func=MSEIR,
+           parms=param)
+
+head(res)
+```
+
+## Partie 4 — Représentation graphique
+
+```{r}
+# Évolution des cinq compartiments
+
+matplot(res[,1],res[,2:6],
+        type="l",
+        lty=1,
+        lwd=2,
+        col=c("orange","blue","purple","red","green"),
+        xlab="Temps",
+        ylab="Nombre d'individus",
+        main="Modèle MSEIR de la rougeole")
+
+legend("topright",
+       legend=c("M","S","E","I","R"),
+       col=c("orange","blue","purple","red","green"),
+       lty=1,
+       lwd=2,
+       cex=0.7,
+       bty="n")
+```
+
+## Partie 5 — Évolution des proportions
+
+Les proportions sont calculées en divisant les effectifs
+de chaque compartiment par la population totale $N(t)$.
+
+```{r}
+# Calcul de la population totale
+N_total <- rowSums(res[,2:6])
+
+# Calcul des proportions
+m <- res[,"M"]/N_total
+s <- res[,"S"]/N_total
+e <- res[,"E"]/N_total
+i <- res[,"I"]/N_total
+r <- res[,"R"]/N_total
+
+# Représentation graphique des proportions
+
+matplot(temps,cbind(m,s,e,i,r),
+        type="l",
+        lty=1,
+        lwd=2,
+        col=c("orange","blue","purple","red","green"),
+        xlab="Temps",
+        ylab="Proportion de la population",
+        main="Modèle MSEIR - Proportions",
+        ylim=c(0,1))
+
+legend("topright",
+       legend=c("M","S","E","I","R"),
+       col=c("orange","blue","purple","red","green"),
+       lty=1,
+       lwd=2,
+       cex=0.7,
+       bty="n")
+```
+
+## Partie 6 — Détermination du pic épidémique
+
+Calcul de la proportion maximale d'individus infectieux
+et du temps correspondant.
+
+```{r}
+# Calcul du pic épidémique
+i_max <- max(i)
+
+# Temps correspondant au pic épidémique
+t_max <- temps[which.max(i)]
+
+print(i_max)
+print(t_max)
+
+# Représentation graphique
+plot(temps,i,
+     type="l",
+     col="red",
+     lwd=2,
+     xlab="Temps",
+     ylab="Proportion d'individus infectieux",
+     main="Pic épidémique")
+
+# Représentation du maximum
+points(t_max,i_max,
+       col="blue",
+       pch=19)
+
+# Lignes de référence
+abline(v=t_max,lty=2,col="grey")
+abline(h=i_max,lty=2,col="grey")
+```
+
+## Partie 7 — Calcul du nombre de reproduction de base
+
+D'après l'équation (2.4), page 4 de l'article :
+
+$$
+\mathcal{R}_0=
+\frac{\beta\delta}
+{(\delta+\mu+q)(\gamma+\mu+q)}
+=
+\frac{\beta\delta}
+{(\delta+b)(\gamma+b)}
+$$
+
+avec $q=b-\mu$.
+
+```{r}
+# Calcul du nombre de reproduction de base
+# Équation (2.4), à la page 4 de l'article
+
+q <- b-mu
+
+R_0 <- beta*delta/((delta+mu+q)*(gamma+mu+q))
+
+print(R_0)
+```
+
+## Partie 8 — Analyse de sensibilité
+
+Les valeurs des paramètres modifiés sont issues de l'analyse
+de sensibilité présentée à la page 9 de l'article.
+
+### 8.1. Influence du taux de transmission
+
+Comparaison de deux scénarios :
+$\beta_1=0.4091$ et $\beta_2=0.004091$.
+
+```{r}
+# Modification du taux de transmission
+
+param1 <- param
+param2 <- param
+
+param2["beta"] <- 0.004091
+
+# Résolution numérique
+
+res1 <- ode(y=init,
+            times=temps,
+            func=MSEIR,
+            parms=param1)
+
+res2 <- ode(y=init,
+            times=temps,
+            func=MSEIR,
+            parms=param2)
+
+# Calcul de R0 pour les deux scénarios
+
+R01 <- param1["beta"]*delta/((delta+b)*(gamma+b))
+R02 <- param2["beta"]*delta/((delta+b)*(gamma+b))
+
+print(R01)
+print(R02)
+
+# Population totale
+
+N1 <- rowSums(res1[,2:6])
+N2 <- rowSums(res2[,2:6])
+
+# Proportions des individus infectieux
+
+i1 <- res1[,"I"]/N1
+i2 <- res2[,"I"]/N2
+
+# Comparaison graphique
+
+plot(temps,i1,
+     type="l",
+     col="red",
+     lwd=2,
+     ylim=c(0,max(i1,i2)),
+     xlab="Temps",
+     ylab="Proportion d'individus infectieux",
+     main="Influence du taux de transmission")
+
+lines(temps,i2,
+      col="blue",
+      lwd=2)
+
+legend("topright",
+       legend=c("beta = 0.4091","beta = 0.004091"),
+       col=c("red","blue"),
+       lty=1,
+       lwd=2,
+       cex=0.8,
+       bty="n")
+```
+
+### 8.2. Influence du taux de guérison
+
+Comparaison de deux scénarios :
+$\gamma_1=0.024$ et $\gamma_2=0.512$.
+
+```{r}
+# Modification du taux de guérison
+
+param3 <- param
+param3["gamma"] <- 0.512
+
+# Résolution numérique
+
+res3 <- ode(y=init,
+            times=temps,
+            func=MSEIR,
+            parms=param3)
+
+# Calcul de R0
+
+R03 <- beta*delta/((delta+b)*(param3["gamma"]+b))
+
+print(R03)
+
+# Population totale
+
+N3 <- rowSums(res3[,2:6])
+
+# Proportion des individus infectieux
+
+i3 <- res3[,"I"]/N3
+
+# Comparaison graphique
+
+plot(temps,i1,
+     type="l",
+     col="red",
+     lwd=2,
+     ylim=c(0,max(i1,i3)),
+     xlab="Temps",
+     ylab="Proportion d'individus infectieux",
+     main="Influence du taux de guérison")
+
+lines(temps,i3,
+      col="blue",
+      lwd=2)
+
+legend("topright",
+       legend=c("gamma = 0.024","gamma = 0.512"),
+       col=c("red","blue"),
+       lty=1,
+       lwd=2,
+       cex=0.8,
+       bty="n")
+```
+
+### 8.3. Comparaison des pics épidémiques
+
+```{r}
+# Comparaison des pics épidémiques
+
+resultats <- data.frame(
+  Scenario=c("Reference","Diminution de beta",
+             "Augmentation de gamma"),
+  R0=c(R01,R02,R03),
+  Pic=c(max(i1),max(i2),max(i3)),
+  Temps_pic=c(temps[which.max(i1)],
+              temps[which.max(i2)],
+              temps[which.max(i3)])
+)
+
+print(resultats)
+```
+
